@@ -38,6 +38,14 @@ jobs:
           fi
           grep -nE 'TERMUX_APP__?PACKAGE' scripts/properties.sh
 
+      - name: Cache package builds
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.termux-build
+            termux-packages/output
+          key: termux-packages-${{ inputs.termux_packages_ref }}-com.codespace.android
+
       - name: Bootstrap builder environment
         working-directory: termux-packages
         run: ./scripts/setup-ubuntu.sh
@@ -45,6 +53,12 @@ jobs:
       - name: Install Android NDK and SDK
         working-directory: termux-packages
         run: ./scripts/setup-android-sdk.sh
+
+      - name: Use reachable nano source mirror
+        working-directory: termux-packages
+        run: |
+          sed -i 's|https://nano-editor.org/dist/latest/nano-|https://ftp.gnu.org/gnu/nano/nano-|' packages/nano/build.sh
+          grep -n 'TERMUX_PKG_SRCURL' packages/nano/build.sh
 
       - name: Build packages
         working-directory: termux-packages
