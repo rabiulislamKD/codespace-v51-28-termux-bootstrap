@@ -74,9 +74,12 @@ jobs:
           mkdir -p output/repository
           find output -type f -name '*.deb' -exec cp {} output/repository/ \;
           (cd output/repository && dpkg-scanpackages . /dev/null > Packages && gzip -9c Packages > Packages.gz)
+          mkdir -p output/repository/dists/stable/main/binary-all output/repository/dists/stable/main/binary-aarch64
+          cp output/repository/Packages output/repository/dists/stable/main/binary-all/Packages
+          cp output/repository/Packages output/repository/dists/stable/main/binary-aarch64/Packages
           (cd output/repository && python3 -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1 &)
           sleep 3
-          curl -fsS http://127.0.0.1:8765/Packages.gz -o /dev/null
+          curl -fsS http://127.0.0.1:8765/dists/stable/main/binary-aarch64/Packages -o /dev/null
           ./scripts/generate-bootstraps.sh --architectures aarch64 --repository http://127.0.0.1:8765
 
       - name: Verify bootstrap
