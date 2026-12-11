@@ -43,6 +43,7 @@ jobs:
         with:
           path: |
             ~/.termux-build
+            ~/.gradle/caches
             termux-packages/output
           key: termux-packages-${{ inputs.termux_packages_ref }}-com.codespace.android
 
