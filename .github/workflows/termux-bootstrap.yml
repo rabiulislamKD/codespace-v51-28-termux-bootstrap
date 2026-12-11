@@ -1,0 +1,80 @@
+name: Build CodeSpace built-in Termux bootstrap
+
+on:
+  workflow_dispatch:
+    inputs:
+      termux_packages_ref:
+        description: termux-packages git ref to build from
+        required: true
+        default: master
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout termux-packages
+        uses: actions/checkout@v4
+        with:
+          repository: termux/termux-packages
+          ref: ${{ inputs.termux_packages_ref }}
+          path: termux-packages
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git curl wget xz-utils bzip2 gzip tar unzip zip build-essential \
+            pkg-config python3 python3-pip cmake ninja-build patch libtool autoconf automake
+
+      - name: Set application id
+        working-directory: termux-packages
+        run: |
+          if grep -q '^TERMUX_APP__PACKAGE_NAME=' scripts/properties.sh; then
+            sed -i 's|^TERMUX_APP__PACKAGE_NAME=.*|TERMUX_APP__PACKAGE_NAME=com.codespace.android|' scripts/properties.sh
+          elif grep -q '^TERMUX_APP_PACKAGE=' scripts/properties.sh; then
+            sed -i 's|^TERMUX_APP_PACKAGE=.*|TERMUX_APP_PACKAGE=com.codespace.android|' scripts/properties.sh
+          else
+            echo 'TERMUX_APP__PACKAGE_NAME=com.codespace.android' >> scripts/properties.sh
+          fi
+          grep -nE 'TERMUX_APP__?PACKAGE' scripts/properties.sh
+
+      - name: Bootstrap builder environment
+        working-directory: termux-packages
+        run: ./scripts/setup-termux-environment.sh
+
+      - name: Build packages
+        working-directory: termux-packages
+        run: |
+          PACKAGES="apt bash coreutils dash diffutils findutils gawk grep gzip less procps psmisc sed tar \
+            termux-exec termux-keyring termux-licenses termux-tools util-linux dpkg ed debianutils \
+            git curl openssh nano"
+          for pkg in $PACKAGES; do ./build-package.sh -a aarch64 "$pkg"; done
+
+      - name: Create apt repository and bootstrap
+        working-directory: termux-packages
+        run: |
+          mkdir -p output/repository
+          find output -type f -name '*.deb' -exec cp {} output/repository/ \;
+          (cd output/repository && dpkg-scanpackages . /dev/null | gzip -9c > Packages.gz)
+          ./scripts/generate-bootstraps.sh --architectures aarch64 --repository "$PWD/output/repository"
+
+      - name: Verify bootstrap
+        run: |
+          ZIP=$(find termux-packages -type f -name 'bootstrap-aarch64.zip' | head -n 1)
+          test -n "$ZIP"
+          unzip -l "$ZIP" | grep -E 'SYMLINKS.txt|bin/bash'
+          rm -rf verify && mkdir verify && cd verify
+          unzip -q "$GITHUB_WORKSPACE/$ZIP"
+          if grep -RIl 'com\.termux' bin lib libexec 2>/dev/null; then
+            echo 'Bootstrap still contains com.termux paths' >&2
+            exit 1
+          fi
+          sha256sum "$GITHUB_WORKSPACE/$ZIP" > "$GITHUB_WORKSPACE/bootstrap-aarch64.zip.sha256"
+
+      - name: Upload bootstrap
+        uses: actions/upload-artifact@v4
+        with:
+          name: codespace-termux-bootstrap-aarch64
+          path: |
+            termux-packages/**/bootstrap-aarch64.zip
+            bootstrap-aarch64.zip.sha256
