@@ -42,6 +42,10 @@ jobs:
         working-directory: termux-packages
         run: ./scripts/setup-ubuntu.sh
 
+      - name: Install Android NDK and SDK
+        working-directory: termux-packages
+        run: ./scripts/setup-android-sdk.sh
+
       - name: Build packages
         working-directory: termux-packages
         run: |
