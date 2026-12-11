@@ -24,7 +24,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y git curl wget xz-utils bzip2 gzip tar unzip zip build-essential \
-            pkg-config python3 python3-pip cmake ninja-build patch libtool autoconf automake
+            pkg-config python3 python3-pip cmake ninja-build patch libtool autoconf automake dpkg-dev
 
       - name: Set application id
         working-directory: termux-packages
@@ -40,7 +40,7 @@ jobs:
 
       - name: Bootstrap builder environment
         working-directory: termux-packages
-        run: ./scripts/setup-termux-environment.sh
+        run: ./scripts/setup-ubuntu.sh
 
       - name: Build packages
         working-directory: termux-packages
