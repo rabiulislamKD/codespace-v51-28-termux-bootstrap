@@ -64,8 +64,9 @@ jobs:
       - name: Build packages
         working-directory: termux-packages
         run: |
-          PACKAGES="apt bash coreutils dash diffutils findutils gawk grep gzip less procps psmisc sed tar \
-            termux-exec termux-keyring termux-licenses termux-tools command-not-found util-linux dpkg ed debianutils \
+          PACKAGES="apt bash bzip2 coreutils dash diffutils findutils gawk grep gzip less procps psmisc sed tar \
+            termux-core termux-exec termux-keyring termux-licenses termux-tools command-not-found util-linux xz-utils \
+            dpkg ed debianutils dos2unix inetutils lsof net-tools patch unzip \
             git libcurl openssh nano"
           for pkg in $PACKAGES; do ./build-package.sh -a aarch64 "$pkg"; done
 
