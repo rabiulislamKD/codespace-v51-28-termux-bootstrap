@@ -64,8 +64,10 @@ jobs:
       - name: Build bootstrap from local package sources
         working-directory: termux-packages
         run: |
+          sudo mkdir -p /home/builder
+          sudo ln -sfn "$PWD" /home/builder/termux-packages
           for attempt in 1 2 3; do
-            if env TERMUX_PACKAGES_DIRECTORY="$PWD" ./scripts/build-bootstraps.sh \
+            if ./scripts/build-bootstraps.sh \
               --architectures aarch64 --add git,openssh,libcurl; then
               exit 0
             fi
