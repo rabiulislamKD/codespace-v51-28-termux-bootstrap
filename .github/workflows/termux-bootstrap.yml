@@ -68,7 +68,15 @@ jobs:
             termux-core termux-exec termux-keyring termux-licenses termux-tools command-not-found util-linux xz-utils \
             dpkg ed debianutils dos2unix inetutils lsof net-tools patch unzip \
             git libcurl openssh nano"
-          for pkg in $PACKAGES; do ./build-package.sh -a aarch64 "$pkg"; done
+          for pkg in $PACKAGES; do
+            ok=0
+            for attempt in 1 2 3; do
+              if ./build-package.sh -a aarch64 "$pkg"; then ok=1; break; fi
+              echo "Retrying $pkg after dependency download failure ($attempt/3)"
+              sleep 30
+            done
+            [ "$ok" = 1 ]
+          done
 
       - name: Create apt repository and bootstrap
         working-directory: termux-packages
